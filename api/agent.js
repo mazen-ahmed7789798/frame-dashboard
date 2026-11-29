@@ -43,7 +43,12 @@ async function requestGemini(question, apiKey, model) {
       }),
     },
   );
-  if (!response.ok) throw new Error(`Gemini request failed (${response.status}).`);
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(`Gemini request failed (404): model "${model}" was not found or is unavailable. Set LLM_MODEL to a supported model, such as gemini-3.5-flash-lite.`);
+    }
+    throw new Error(`Gemini request failed (${response.status}).`);
+  }
   const result = await response.json();
   return (result.candidates?.[0]?.content?.parts || [])
     .map((part) => typeof part.text === "string" ? part.text : "")
@@ -86,7 +91,7 @@ async function handler(request, response) {
     if (provider === "gemini") {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) return sendError(response, 503, "GEMINI_API_KEY is not configured in Vercel.");
-      answer = await requestGemini(question, apiKey, process.env.LLM_MODEL || "gemini-2.5-flash");
+      answer = await requestGemini(question, apiKey, process.env.LLM_MODEL || "gemini-3.5-flash-lite");
     } else if (provider === "anthropic") {
       const apiKey = process.env.LLM_API_KEY;
       if (!apiKey) return sendError(response, 503, "LLM_API_KEY is not configured in Vercel.");

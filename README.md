@@ -11,7 +11,7 @@ Gemini:
 ```text
 LLM_PROVIDER=gemini
 GEMINI_API_KEY=your-gemini-api-key
-LLM_MODEL=gemini-2.5-flash
+LLM_MODEL=gemini-3.5-flash-lite
 ```
 
 Anthropic:

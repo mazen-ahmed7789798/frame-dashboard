@@ -64,9 +64,11 @@ test("Vercel AI endpoint reports a missing provider key", async () => {
 test("Vercel AI endpoint uses the server-side key and streams a final response", async () => {
   const previousProvider = process.env.LLM_PROVIDER;
   const previousKey = process.env.GEMINI_API_KEY;
+  const previousModel = process.env.LLM_MODEL;
   const previousFetch = globalThis.fetch;
   process.env.LLM_PROVIDER = "gemini";
   process.env.GEMINI_API_KEY = "server-only-test-key";
+  delete process.env.LLM_MODEL;
   let providerRequest;
   globalThis.fetch = async (url, options) => {
     providerRequest = { url, options };
@@ -80,6 +82,7 @@ test("Vercel AI endpoint uses the server-side key and streams a final response",
     await handler({ method: "POST", body: { question: "Hello" } }, response);
     assert.equal(response.statusCode, 200);
     assert.equal(response.headers["Content-Type"], "text/event-stream; charset=utf-8");
+    assert.match(providerRequest.url, /models\/gemini-3\.5-flash-lite:generateContent/);
     assert.match(providerRequest.options.headers["x-goog-api-key"], /server-only-test-key/);
     assert.match(providerRequest.options.body, /not connected to any live Frame project data/);
     assert.match(response.chunks.join(""), /"type":"final","text":"Hello from AI\."/);
@@ -90,6 +93,8 @@ test("Vercel AI endpoint uses the server-side key and streams a final response",
     else process.env.LLM_PROVIDER = previousProvider;
     if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousKey;
+    if (previousModel === undefined) delete process.env.LLM_MODEL;
+    else process.env.LLM_MODEL = previousModel;
   }
 });
 
@@ -125,15 +130,17 @@ test("Vercel AI endpoint supports Anthropic server-side credentials", async () =
 test("Vercel AI endpoint reports provider status without exposing credentials", async () => {
   const previousProvider = process.env.LLM_PROVIDER;
   const previousKey = process.env.GEMINI_API_KEY;
+  const previousModel = process.env.LLM_MODEL;
   const previousFetch = globalThis.fetch;
   process.env.LLM_PROVIDER = "gemini";
   process.env.GEMINI_API_KEY = "server-only-test-key";
-  globalThis.fetch = async () => ({ ok: false, status: 403 });
+  delete process.env.LLM_MODEL;
+  globalThis.fetch = async () => ({ ok: false, status: 404 });
   try {
     const response = mockResponse();
     await handler({ method: "POST", body: { question: "Hello" } }, response);
     assert.equal(response.statusCode, 502);
-    assert.match(response.body.error, /Gemini request failed \(403\)/);
+    assert.match(response.body.error, /Gemini request failed \(404\).*gemini-3\.5-flash-lite/);
     assert.doesNotMatch(JSON.stringify(response.body), /server-only-test-key/);
   } finally {
     globalThis.fetch = previousFetch;
@@ -141,5 +148,7 @@ test("Vercel AI endpoint reports provider status without exposing credentials", 
     else process.env.LLM_PROVIDER = previousProvider;
     if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousKey;
+    if (previousModel === undefined) delete process.env.LLM_MODEL;
+    else process.env.LLM_MODEL = previousModel;
   }
 });
