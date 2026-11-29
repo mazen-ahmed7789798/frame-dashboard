@@ -1,0 +1,114 @@
+const MAX_QUESTION_LENGTH = 4000;
+
+function sendError(response, status, message) {
+  response.status(status).json({ error: message });
+}
+
+function getQuestion(body) {
+  let payload = body;
+  if (typeof payload === "string") {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      return null;
+    }
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+  const question = typeof payload.question === "string" ? payload.question.trim() : "";
+  return question.length > 0 && question.length <= MAX_QUESTION_LENGTH ? question : null;
+}
+
+function systemPrompt(question) {
+  const language = /[\u0600-\u06FF]/.test(question) ? "Arabic" : "English";
+  return [
+    "You are a helpful general-purpose assistant inside the Frame Admin dashboard.",
+    "This deployment is not connected to any live Frame project data.",
+    "Do not claim to inspect, query, or know project data, and never invent analytics or metrics.",
+    "If asked about Frame's users, searches, playlists, or other live data, clearly explain that the project data is not connected yet.",
+    `Reply in ${language}, matching the user's language.`,
+  ].join(" ");
+}
+
+async function requestGemini(question, apiKey, model) {
+  const modelName = encodeURIComponent(model.replace(/^models\//, ""));
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt(question) }] },
+        contents: [{ role: "user", parts: [{ text: question }] }],
+        generationConfig: { maxOutputTokens: 1200 },
+      }),
+    },
+  );
+  if (!response.ok) throw new Error(`Gemini request failed (${response.status}).`);
+  const result = await response.json();
+  return (result.candidates?.[0]?.content?.parts || [])
+    .map((part) => typeof part.text === "string" ? part.text : "")
+    .join("")
+    .trim();
+}
+
+async function requestAnthropic(question, apiKey, model) {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: 1200,
+      system: systemPrompt(question),
+      messages: [{ role: "user", content: question }],
+    }),
+  });
+  if (!response.ok) throw new Error(`Anthropic request failed (${response.status}).`);
+  const result = await response.json();
+  return (result.content || [])
+    .map((part) => part.type === "text" && typeof part.text === "string" ? part.text : "")
+    .join("")
+    .trim();
+}
+
+async function handler(request, response) {
+  if (request.method !== "POST") return sendError(response, 405, "Method not allowed.");
+
+  const question = getQuestion(request.body);
+  if (!question) return sendError(response, 400, "Question must contain 1–4000 characters.");
+
+  const provider = (process.env.LLM_PROVIDER || "gemini").toLowerCase();
+  let answer;
+  try {
+    if (provider === "gemini") {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) return sendError(response, 503, "GEMINI_API_KEY is not configured in Vercel.");
+      answer = await requestGemini(question, apiKey, process.env.LLM_MODEL || "gemini-2.5-flash");
+    } else if (provider === "anthropic") {
+      const apiKey = process.env.LLM_API_KEY;
+      if (!apiKey) return sendError(response, 503, "LLM_API_KEY is not configured in Vercel.");
+      answer = await requestAnthropic(question, apiKey, process.env.LLM_MODEL || "claude-3-5-sonnet-20241022");
+    } else {
+      return sendError(response, 500, "Unsupported LLM_PROVIDER. Use gemini or anthropic.");
+    }
+  } catch (error) {
+    console.error("Vercel AI request failed.", error instanceof Error ? error.message : "Unknown provider error.");
+    return sendError(response, 502, "The AI provider request failed. Check the provider key and model configuration.");
+  }
+
+  if (!answer) return sendError(response, 502, "The AI provider returned an empty response.");
+
+  response.status(200);
+  response.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  response.setHeader("Cache-Control", "no-cache, no-transform");
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.write(`data: ${JSON.stringify({ type: "delta", text: answer })}\n\n`);
+  response.write(`data: ${JSON.stringify({ type: "final", text: answer, rows: [], chart: null })}\n\n`);
+  response.end();
+}
+
+module.exports = handler;
+module.exports.getQuestion = getQuestion;

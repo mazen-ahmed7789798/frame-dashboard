@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0A0E12">
+  <title>Frame Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css?v=4">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/chat.css">
+</head>
+<body>
+  <div id="app">
+    <div class="shell" id="dashboard-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-top">
+          <div class="sidebar-header">
+            <a class="brand" href="#chat" aria-label="Frame Admin home">
+              <img class="brand-mark" src="https://frame-download.vercel.app/assets/logonobg.png" alt="">
+              <span class="brand-wordmark">Frame</span><span class="brand-admin">Admin</span>
+            </a>
+            <button class="icon-button mobile-close" id="close-sidebar" aria-label="Close navigation" aria-controls="sidebar" type="button">×</button>
+          </div>
+          <nav class="main-nav" aria-label="Main navigation">
+            <a class="nav-link" href="#overview" data-route="overview"><span class="nav-icon">▦</span>Overview</a>
+            <a class="nav-link" href="#chat" data-route="chat"><span class="nav-icon">◌</span>Chat</a>
+            <a class="nav-link" href="#settings" data-route="settings"><span class="nav-icon">⚙</span>Settings</a>
+          </nav>
+          <button class="button button-new" id="new-chat" type="button"><span aria-hidden="true">＋</span> New chat</button>
+        </div>
+        <div class="sidebar-bottom">
+          <div class="account-row">
+            <span class="avatar" aria-hidden="true">F</span>
+            <span class="account-name">Frame preview</span>
+          </div>
+        </div>
+      </aside>
+      <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true"></div>
+      <main class="main-panel">
+        <header class="topbar">
+          <button class="icon-button mobile-menu" id="open-sidebar" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+          <div class="breadcrumb"><span>Frame</span><span class="crumb-separator">/</span><strong id="page-title">Chat</strong></div>
+          <div class="topbar-actions"><span class="mode-badge" id="mode-badge">Sample data</span><button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle theme">☼</button></div>
+        </header>
+        <section class="page-view" id="page-view" tabindex="-1"></section>
+      </main>
+    </div>
+    <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

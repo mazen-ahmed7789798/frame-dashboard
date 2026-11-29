@@ -1,0 +1,123 @@
+import { createRequire } from "node:module";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const require = createRequire(import.meta.url);
+const handler = require("../api/agent.js");
+
+function mockResponse() {
+  return {
+    statusCode: 200,
+    headers: {},
+    chunks: [],
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    setHeader(name, value) {
+      this.headers[name] = value;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
+    write(chunk) {
+      this.chunks.push(chunk);
+    },
+    end() {
+      this.ended = true;
+    },
+  };
+}
+
+test("Vercel AI endpoint rejects methods other than POST", async () => {
+  const response = mockResponse();
+  await handler({ method: "GET" }, response);
+  assert.equal(response.statusCode, 405);
+  assert.equal(response.body.error, "Method not allowed.");
+});
+
+test("Vercel AI endpoint validates question length", async () => {
+  const response = mockResponse();
+  await handler({ method: "POST", body: { question: "  " } }, response);
+  assert.equal(response.statusCode, 400);
+});
+
+test("Vercel AI endpoint reports a missing provider key", async () => {
+  const previousProvider = process.env.LLM_PROVIDER;
+  const previousKey = process.env.GEMINI_API_KEY;
+  process.env.LLM_PROVIDER = "gemini";
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const response = mockResponse();
+    await handler({ method: "POST", body: { question: "Hello" } }, response);
+    assert.equal(response.statusCode, 503);
+    assert.match(response.body.error, /GEMINI_API_KEY/);
+  } finally {
+    if (previousProvider === undefined) delete process.env.LLM_PROVIDER;
+    else process.env.LLM_PROVIDER = previousProvider;
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  }
+});
+
+test("Vercel AI endpoint uses the server-side key and streams a final response", async () => {
+  const previousProvider = process.env.LLM_PROVIDER;
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.LLM_PROVIDER = "gemini";
+  process.env.GEMINI_API_KEY = "server-only-test-key";
+  let providerRequest;
+  globalThis.fetch = async (url, options) => {
+    providerRequest = { url, options };
+    return {
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: "Hello from AI." }] } }] }),
+    };
+  };
+  try {
+    const response = mockResponse();
+    await handler({ method: "POST", body: { question: "Hello" } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["Content-Type"], "text/event-stream; charset=utf-8");
+    assert.match(providerRequest.options.headers["x-goog-api-key"], /server-only-test-key/);
+    assert.match(providerRequest.options.body, /not connected to any live Frame project data/);
+    assert.match(response.chunks.join(""), /"type":"final","text":"Hello from AI\."/);
+    assert.equal(response.ended, true);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousProvider === undefined) delete process.env.LLM_PROVIDER;
+    else process.env.LLM_PROVIDER = previousProvider;
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  }
+});
+
+test("Vercel AI endpoint supports Anthropic server-side credentials", async () => {
+  const previousProvider = process.env.LLM_PROVIDER;
+  const previousKey = process.env.LLM_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.LLM_PROVIDER = "anthropic";
+  process.env.LLM_API_KEY = "server-only-test-key";
+  let providerRequest;
+  globalThis.fetch = async (url, options) => {
+    providerRequest = { url, options };
+    return {
+      ok: true,
+      json: async () => ({ content: [{ type: "text", text: "Hello from Anthropic." }] }),
+    };
+  };
+  try {
+    const response = mockResponse();
+    await handler({ method: "POST", body: { question: "Hello" } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(providerRequest.options.headers["x-api-key"], "server-only-test-key");
+    assert.match(response.chunks.join(""), /"type":"final","text":"Hello from Anthropic\."/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousProvider === undefined) delete process.env.LLM_PROVIDER;
+    else process.env.LLM_PROVIDER = previousProvider;
+    if (previousKey === undefined) delete process.env.LLM_API_KEY;
+    else process.env.LLM_API_KEY = previousKey;
+  }
+});
