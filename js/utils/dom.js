@@ -3,7 +3,7 @@ export function el(tag, attrs = {}, children = []) {
   for (const [key, value] of Object.entries(attrs)) {
     if (key === "className") node.className = value;
     else if (key === "text") node.textContent = value;
-    else if (key.startsWith("aria-") || key.startsWith("data-") || key === "role" || key === "dir" || key === "type" || key === "placeholder" || key === "title" || key === "href" || key === "id" || key === "value") node.setAttribute(key, value);
+    else if (key.startsWith("aria-") || key.startsWith("data-") || key === "role" || key === "dir" || key === "type" || key === "rows" || key === "placeholder" || key === "title" || key === "href" || key === "id" || key === "value") node.setAttribute(key, value);
     else if (key === "hidden" || key === "disabled") node[key] = Boolean(value);
     else if (key === "onClick" && typeof value === "function") node.addEventListener("click", value);
   }
