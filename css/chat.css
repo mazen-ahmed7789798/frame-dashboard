@@ -39,7 +39,7 @@ html[dir="rtl"] .message-assistant { border-left: 1px solid var(--border); borde
 .tool-step { display: flex; align-items: center; gap: 8px; margin: 9px 0; color: var(--muted); font-size: 12px; }
 .tool-step::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .composer-wrap { position: sticky; bottom: 0; padding-top: 14px; background: linear-gradient(180deg, transparent, var(--bg) 28%); }
-.composer { position: relative; display: flex; align-items: center; min-height: 69px; padding: 5px 13px 5px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, .28); transition: border-color .18s ease, box-shadow .18s ease; }
+.composer { position: relative; display: flex; align-items: center; min-height: 58px; padding: 5px 13px 5px 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, .28); transition: border-color .18s ease, box-shadow .18s ease; }
 .composer:focus-within { border-color: var(--border-accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 12px 36px rgba(0, 0, 0, .28); }
 .composer textarea { display: block; width: 100%; min-height: 28px; max-height: 190px; resize: none; padding: 3px 48px 4px 0; border: 0; outline: 0; color: var(--text); background: transparent; line-height: 1.5; }
 .composer textarea::placeholder { color: var(--muted); }
