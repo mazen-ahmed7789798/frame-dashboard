@@ -4,7 +4,7 @@ import { t } from "../utils/i18n.js";
 export function createComposer({ onSend, onStop }) {
   const wrap = el("div", { className: "composer-wrap" });
   const form = el("form", { className: "composer" });
-  const textarea = el("textarea", { rows: "1", placeholder: t("placeholder"), "aria-label": t("placeholder") });
+  const textarea = el("textarea", { rows: "1", dir: "auto", placeholder: t("placeholder"), "aria-label": t("placeholder") });
   const send = el("button", { className: "composer-send", type: "submit", "aria-label": t("send"), title: t("send"), text: "↑" });
   const hint = el("div", { className: "composer-hint" });
   hint.append(el("span", { text: "Enter to send · Shift + Enter for a new line" }), el("span", { text: "Frame AI" }));
