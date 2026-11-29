@@ -95,8 +95,9 @@ async function handler(request, response) {
       return sendError(response, 500, "Unsupported LLM_PROVIDER. Use gemini or anthropic.");
     }
   } catch (error) {
-    console.error("Vercel AI request failed.", error instanceof Error ? error.message : "Unknown provider error.");
-    return sendError(response, 502, "The AI provider request failed. Check the provider key and model configuration.");
+    const message = error instanceof Error ? error.message : "Unknown provider error.";
+    console.error("Vercel AI request failed.", message);
+    return sendError(response, 502, message);
   }
 
   if (!answer) return sendError(response, 502, "The AI provider returned an empty response.");

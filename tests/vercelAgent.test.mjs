@@ -121,3 +121,25 @@ test("Vercel AI endpoint supports Anthropic server-side credentials", async () =
     else process.env.LLM_API_KEY = previousKey;
   }
 });
+
+test("Vercel AI endpoint reports provider status without exposing credentials", async () => {
+  const previousProvider = process.env.LLM_PROVIDER;
+  const previousKey = process.env.GEMINI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.LLM_PROVIDER = "gemini";
+  process.env.GEMINI_API_KEY = "server-only-test-key";
+  globalThis.fetch = async () => ({ ok: false, status: 403 });
+  try {
+    const response = mockResponse();
+    await handler({ method: "POST", body: { question: "Hello" } }, response);
+    assert.equal(response.statusCode, 502);
+    assert.match(response.body.error, /Gemini request failed \(403\)/);
+    assert.doesNotMatch(JSON.stringify(response.body), /server-only-test-key/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousProvider === undefined) delete process.env.LLM_PROVIDER;
+    else process.env.LLM_PROVIDER = previousProvider;
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previousKey;
+  }
+});

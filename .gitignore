@@ -1,0 +1,15 @@
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Vercel project metadata
+.vercel/
+
+# Dependencies and logs
+node_modules/
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
