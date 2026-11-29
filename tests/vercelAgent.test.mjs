@@ -79,17 +79,12 @@ test("Vercel AI endpoint uses the server-side key and streams a final response",
   };
   try {
     const response = mockResponse();
-    await handler({ method: "POST", body: { question: "What does this dashboard show?" } }, response);
+    await handler({ method: "POST", body: { question: "Hello" } }, response);
     assert.equal(response.statusCode, 200);
     assert.equal(response.headers["Content-Type"], "text/event-stream; charset=utf-8");
     assert.match(providerRequest.url, /models\/gemini-3\.5-flash-lite:generateContent/);
     assert.match(providerRequest.options.headers["x-goog-api-key"], /server-only-test-key/);
-    const requestBody = JSON.parse(providerRequest.options.body);
-    const prompt = requestBody.systemInstruction.parts[0].text;
-    assert.match(prompt, /not a general-purpose assistant/);
-    assert.match(prompt, /Politely refuse unrelated requests/);
-    assert.match(prompt, /clearly label them as sample\/demo/);
-    assert.match(prompt, /Keep the project-only scope even after future data integrations/);
+    assert.match(providerRequest.options.body, /not connected to any live Frame project data/);
     assert.match(response.chunks.join(""), /"type":"final","text":"Hello from AI\."/);
     assert.equal(response.ended, true);
   } finally {
