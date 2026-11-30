@@ -189,7 +189,8 @@ function refreshCurrentMessage(pageView, conversation) {
   if (currentStreamNode?.isConnected) currentStreamNode.replaceWith(replacement);
   else messages.append(replacement);
   currentStreamNode = replacement;
-  messages.scrollTop = messages.scrollHeight;
+  const scroll = pageView.querySelector(".chat-scroll");
+  if (scroll) scroll.scrollTop = scroll.scrollHeight;
 }
 
 function stopGeneration() {
