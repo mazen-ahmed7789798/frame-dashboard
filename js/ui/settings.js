@@ -30,8 +30,6 @@ export function showSettings(container, callbacks) {
   language.addEventListener("change", () => { state.locale = language.value; persistState(); callbacks.onLanguageChange(); });
   languageRow.append(language);
   section.append(languageRow);
-  const service = el("section", { className: "settings-card" });
-  service.append(el("h2", { text: t("aiService") }), el("p", { className: "muted", text: t("aiServiceDescription") }));
-  page.append(section, service);
+  page.append(section);
   container.replaceChildren(page);
 }

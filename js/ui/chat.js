@@ -29,26 +29,24 @@ function messageNode(message, index, actions = true) {
       catch { toast("Clipboard access is unavailable.", "error"); }
     });
     controls.append(copy);
-    if (message.result?.rows?.length || message.result?.chart) {
-      const messageId = getPinMessageId(message);
-      const alreadyPinned = state.pinnedAnswers.some((item) => item.messageId === messageId);
-      const pin = el("button", {
-        className: "icon-button", type: "button",
-        title: t(alreadyPinned ? "alreadyPinned" : "pinAnswer"),
-        "aria-label": t(alreadyPinned ? "alreadyPinned" : "pinAnswer"),
-        disabled: alreadyPinned,
-        text: alreadyPinned ? "✓" : "⌖",
-      });
-      pin.addEventListener("click", () => {
-        if (pinAnswer(message)) {
-          pin.disabled = true;
-          pin.textContent = "✓";
-          pin.title = t("alreadyPinned");
-          pin.setAttribute("aria-label", t("alreadyPinned"));
-        }
-      });
-      controls.append(pin);
-    }
+    const messageId = getPinMessageId(message);
+    const alreadyPinned = state.pinnedAnswers.some((item) => item.messageId === messageId);
+    const pin = el("button", {
+      className: "icon-button", type: "button",
+      title: t(alreadyPinned ? "alreadyPinned" : "pinAnswer"),
+      "aria-label": t(alreadyPinned ? "alreadyPinned" : "pinAnswer"),
+      disabled: alreadyPinned,
+      text: alreadyPinned ? "✓" : "⌖",
+    });
+    pin.addEventListener("click", () => {
+      if (pinAnswer(message)) {
+        pin.disabled = true;
+        pin.textContent = "✓";
+        pin.title = t("alreadyPinned");
+        pin.setAttribute("aria-label", t("alreadyPinned"));
+      }
+    });
+    controls.append(pin);
     const regenerate = el("button", { className: "icon-button", type: "button", title: "Regenerate response", "aria-label": "Regenerate response", text: "↻" });
     regenerate.addEventListener("click", () => regenerateAnswer(index));
     controls.append(regenerate);

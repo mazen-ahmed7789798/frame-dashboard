@@ -32,7 +32,6 @@ const translations = {
     settingsSubtitle: "Manage your workspace preferences.", appearance: "Appearance",
     themeDescription: "Choose the interface theme.", themeDark: "Dark", themeLight: "Light", themeSystem: "System", language: "Language",
     languageDescription: "Choose the interface language.",
-    aiService: "AI service", aiServiceDescription: "AI credentials are managed in Vercel Environment Variables. This preview uses sample dashboard data.",
   },
   ar: {
     chat: "محادثة", overview: "نظرة عامة", users: "المستخدمون", searches: "عمليات البحث",
@@ -67,7 +66,6 @@ const translations = {
     settingsSubtitle: "إدارة تفضيلات مساحة العمل.", appearance: "المظهر",
     themeDescription: "اختر مظهر الواجهة.", themeDark: "داكن", themeLight: "فاتح", themeSystem: "حسب النظام", language: "اللغة",
     languageDescription: "اختر لغة الواجهة.",
-    aiService: "خدمة الذكاء الاصطناعي", aiServiceDescription: "تتم إدارة مفاتيح الذكاء الاصطناعي في متغيرات بيئة Vercel. بيانات لوحة المعلومات هنا تجريبية.",
   },
 };
 
