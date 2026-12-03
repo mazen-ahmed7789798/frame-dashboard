@@ -1,6 +1,6 @@
 # Deploy Frame Admin Preview to Vercel
 
-This version is standalone. Email sign-in uses Supabase magic links, but dashboard tables and metrics remain illustrative sample data and are not connected to the original Frame project.
+This version is standalone. Email sign-in uses Supabase email verification codes, but dashboard tables and metrics remain illustrative sample data and are not connected to the original Frame project.
 
 ## 1. Import the project
 
@@ -37,7 +37,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 ```
 
-The publishable key is intentionally sent to the browser. Never use a Supabase `service_role` or secret key here. Enable Supabase **Authentication → Providers → Email** and configure the email template for a magic link. In **Authentication → URL Configuration**, set the deployed site URL and allow the local and production dashboard URLs (for example, `http://localhost:3000/**` and `https://your-domain.vercel.app/**`).
+The publishable key is intentionally sent to the browser. Never use a Supabase `service_role` or secret key here. Enable Supabase **Authentication → Providers → Email** and set the email template to include the one-time code (`{{ .Token }}`), not only the confirmation link. The login screen asks the user to enter that code. In **Authentication → URL Configuration**, set the deployed site URL and allow the local and production dashboard URLs.
 
 The `/api/supabase-config` endpoint exposes only these public client values. Supabase database access is not implemented yet; before adding it, enable Row Level Security and define policies for every exposed table.
 
