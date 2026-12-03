@@ -35,6 +35,10 @@ export function setSidebarOpen(isOpen) {
   const scrim = document.getElementById("sidebar-scrim");
   const openButton = document.getElementById("open-sidebar");
   const closeButton = document.getElementById("close-sidebar");
+  const shell = document.getElementById("dashboard-shell");
+  const isMobile = window.matchMedia("(max-width: 760px)").matches;
+
+  shell.classList.toggle("sidebar-closed", !isOpen && !isMobile);
   sidebar.classList.toggle("is-open", isOpen);
   scrim.classList.toggle("is-open", isOpen);
   scrim.setAttribute("aria-hidden", String(!isOpen));

@@ -34,7 +34,13 @@
 html[dir="rtl"] .sidebar { inset: 0 0 0 auto; border-right: 0; border-left: 1px solid var(--border); }
 html[dir="rtl"] .main-panel { margin-right: var(--sidebar-width); margin-left: 0; }
 html[dir="rtl"] .history-item { text-align: right; }
-.icon-button.mobile-menu, .icon-button.mobile-close, .sidebar-scrim { display: none; }
+.icon-button.mobile-menu, .sidebar-scrim { display: none; }
+.icon-button.mobile-close { display: inline-flex; }
+.shell.sidebar-closed .sidebar { transform: translateX(-105%); }
+.shell.sidebar-closed .main-panel { margin-left: 0; }
+.shell.sidebar-closed .icon-button.mobile-menu { display: inline-flex; margin-left: -8px; }
+html[dir="rtl"] .shell.sidebar-closed .sidebar { transform: translateX(105%); }
+html[dir="rtl"] .shell.sidebar-closed .main-panel { margin-right: 0; }
 .content-page { width: min(100%, 1120px); margin: 0 auto; padding: 34px 32px 55px; }
 .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .kpi-card { position: relative; min-height: 126px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color .2s ease, background .2s ease, transform .2s ease; }
@@ -90,10 +96,3 @@ html[dir="rtl"] .history-item { text-align: right; }
   .explorer-toolbar select { min-width: 0; }
 }
 @media(max-width: 420px) { .kpi-grid { grid-template-columns: 1fr; } }
-@media (max-width: 760px) and (hover: hover) and (pointer: fine) {
-  .sidebar, .sidebar.is-open { width: var(--sidebar-width); transform: none; }
-  .sidebar-scrim.is-open { display: none; }
-  .main-panel { margin-left: var(--sidebar-width); }
-  html[dir="rtl"] .main-panel { margin-right: var(--sidebar-width); }
-  .icon-button.mobile-menu, .icon-button.mobile-close { display: none; }
-}

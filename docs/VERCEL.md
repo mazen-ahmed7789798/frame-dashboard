@@ -1,10 +1,10 @@
 # Deploy Frame Admin Preview to Vercel
 
-This version is standalone. It does not include database access, user authentication, or connections to the original Frame project. Dashboard tables and metrics are illustrative sample data.
+This version is standalone. Email sign-in uses Supabase magic links, but dashboard tables and metrics remain illustrative sample data and are not connected to the original Frame project.
 
 ## 1. Import the project
 
-Import the project folder into Vercel. The static frontend is served from the root, and Vercel detects the serverless endpoint at `api/agent.js`.
+Import the project folder into Vercel. The static frontend is served from the root, and Vercel detects the serverless endpoints in `api/`.
 
 ## 2. Add the AI provider environment variables
 
@@ -28,14 +28,29 @@ LLM_MODEL=claude-3-5-sonnet-20241022
 
 `LLM_MODEL` is optional. Redeploy the project after adding or changing variables. The API key is read only by the Vercel function; never add it to frontend files or source control.
 
-## 3. Protect the AI endpoint
+## 3. Configure Supabase email sign-in
+
+Set these variables in the root `.env` file for local development and in **Project Settings → Environment Variables** on Vercel:
+
+```text
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+```
+
+The publishable key is intentionally sent to the browser. Never use a Supabase `service_role` or secret key here. Enable Supabase **Authentication → Providers → Email** and configure the email template for a magic link. In **Authentication → URL Configuration**, set the deployed site URL and allow the local and production dashboard URLs (for example, `http://localhost:3000/**` and `https://your-domain.vercel.app/**`).
+
+The `/api/supabase-config` endpoint exposes only these public client values. Supabase database access is not implemented yet; before adding it, enable Row Level Security and define policies for every exposed table.
+
+After a Supabase session is established, the dashboard calls `GET https://frame-api-python.fastapicloud.dev/admin/me` with `Authorization: Bearer <access_token>`. The dashboard is shown only when the endpoint returns a valid profile; denied or failed checks show an access status page. The API is expected to validate admin privileges.
+
+## 4. Protect the AI endpoint
 
 Enable **Vercel Deployment Protection** for the deployment before using a paid provider key. Keep production access restricted to the intended users. Otherwise, anyone who can reach `/api/agent` may consume the provider quota.
 
 ## Local development
 
-Use `vercel dev` to run the Vercel function locally with environment variables available to the Vercel CLI. To run the static preview without an AI provider, set `AI_BACKEND` to `"demo"` in `js/config.js` and run:
+Use `vercel dev` to run the API functions locally with `.env` variables available. A static server such as Python's `http.server` cannot run the auth configuration endpoint.
 
 ```powershell
-python -m http.server 8000
+vercel dev
 ```

@@ -4,6 +4,8 @@ import { renderRoute } from "./router.js";
 import { createNewConversation, closeSidebar, setSidebarOpen, updateSidebar } from "./ui/sidebar.js";
 import { setLanguage, t } from "./utils/i18n.js";
 import { toast } from "./ui/toast.js";
+import { getSupabase } from "./supabase.js";
+import { verifyAdminAccess } from "./adminApi.js";
 
 const shell = document.getElementById("dashboard-shell");
 
@@ -42,10 +44,35 @@ document.getElementById("sidebar-scrim").addEventListener("click", closeSidebar)
 document.querySelector(".brand")?.addEventListener("click", closeSidebar);
 document.querySelectorAll(".nav-link").forEach((link) => link.addEventListener("click", closeSidebar));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && document.getElementById("sidebar").classList.contains("is-open")) closeSidebar();
+  if (event.key === "Escape" && (document.getElementById("sidebar").classList.contains("is-open") ||
+      !document.getElementById("dashboard-shell").classList.contains("sidebar-closed"))) closeSidebar();
 });
 window.addEventListener("hashchange", () => renderRoute(routeCallbacks));
 document.addEventListener("frame:route", () => renderRoute(routeCallbacks));
 
 document.title = config.APP_NAME;
-enterDashboard().catch((error) => toast(error.message || "Could not start the dashboard.", "error"));
+getSupabase()
+  .then((supabase) => supabase.auth.getSession())
+  .then(({ data, error }) => {
+    if (error) throw error;
+    if (!data.session) {
+      window.location.replace("./pages/login.html");
+      return;
+    }
+    return verifyAdminAccess(data.session.access_token);
+  })
+  .then((access) => {
+    if (!access) return;
+    if (!access.authorized) {
+      window.location.replace(`./pages/access-denied.html?reason=${access.reason}`);
+      return;
+    }
+    return enterDashboard();
+  })
+  .catch((error) => {
+    if (shell.hidden) {
+      window.location.replace("./pages/access-denied.html?reason=unavailable");
+      return;
+    }
+    toast(error.message || "Could not start the dashboard.", "error");
+  });

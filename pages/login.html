@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0A0E12">
+  <title>Frame - Sign in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="./login.css">
+  <link rel="icon" type="image/x-icon" href="../icons/logo.png">
+</head>
+<body>
+  <main class="login-screen">
+    <form class="login-card" id="login-form">
+      <img class="login-logo" src="../icons/logo.png" alt="Frame">
+      <h1>Welcome to Frame</h1>
+      <label for="login-email">Email address</label>
+      <input class="field login-email" id="login-email" name="email" type="email" autocomplete="email" placeholder="Enter your email" required>
+      <button class="button button-primary login-button" type="submit">Email me a sign-in link</button>
+      <p class="login-status" id="login-status" role="status" aria-live="polite"></p>
+      <p class="login-terms">By continuing, you agree to Frame's Terms of Service and Privacy Policy.</p>
+    </form>
+  </main>
+  <script type="module" src="./login.js"></script>
+</body>
+</html>

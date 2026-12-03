@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0A0E12">
+  <title>Admin access required - Frame</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="./login.css">
+  <link rel="icon" type="image/x-icon" href="../icons/logo.png">
+</head>
+<body>
+  <main class="login-screen">
+    <section class="login-card access-card" aria-labelledby="access-heading">
+      <img class="login-logo" src="../icons/logo.png" alt="Frame">
+      <h1 id="access-heading">Admin access required</h1>
+      <p class="access-message" id="access-message" role="status" aria-live="polite"></p>
+      <button class="button button-primary login-button" id="retry-access" type="button">Try again</button>
+      <button class="button button-secondary login-button" id="sign-out" type="button">Sign out</button>
+    </section>
+  </main>
+  <script type="module" src="./access-denied.js"></script>
+</body>
+</html>
