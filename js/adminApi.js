@@ -125,7 +125,7 @@ export async function getAdminData(accessToken, resource, options = {}) {
   }
   if (!response.ok) {
     const message = payload && typeof payload === "object" ? payload.detail || payload.error : null;
-    throw new Error(message || `Admin API request failed (${response.status}).`);
+    throw new Error(`Admin API request failed (${response.status}): ${message || "Unknown error."}`);
   }
   return normalizeAdminCollection(payload, resource, page, perPage);
 }

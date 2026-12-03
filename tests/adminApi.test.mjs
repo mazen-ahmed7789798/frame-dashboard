@@ -86,3 +86,20 @@ test("admin data request includes resource, pagination, search, and bearer token
     globalThis.fetch = previousFetch;
   }
 });
+
+test("admin data errors include the upstream HTTP status and detail", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 500,
+    json: async () => ({ detail: "Failed to load users" }),
+  });
+  try {
+    await assert.rejects(
+      getAdminData("session-token", "users"),
+      /Admin API request failed \(500\): Failed to load users/,
+    );
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
