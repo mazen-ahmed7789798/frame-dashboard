@@ -14,6 +14,10 @@ const USER_PATH_RESOURCES = Object.freeze({
   userProfile: (userId) => `/admin/users/${encodeURIComponent(userId)}`,
   userSearches: (userId) => `/admin/users/${encodeURIComponent(userId)}/searches`,
 });
+const USER_ID_REQUIRED_RESOURCES = new Set([
+  "userProfile", "userSearches", "userCreatedPlaylists", "userSavedPlaylists", "userProgress",
+]);
+const USER_ID_OPTIONAL_RESOURCES = new Set(["savedPlaylists", "progress", "linkedSearches"]);
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function sendError(response, status, message) {
@@ -42,11 +46,13 @@ async function handler(request, response) {
     return sendError(response, 400, "Unsupported admin data resource.");
   }
   const userId = readQueryValue(request.query?.user_id);
-  if ((resource.startsWith("user") || ["savedPlaylists", "progress", "userCreatedPlaylists", "userSavedPlaylists", "userProgress", "linkedSearches"].includes(resource) && userId) &&
+  const requiresUserId = USER_ID_REQUIRED_RESOURCES.has(resource);
+  const acceptsOptionalUserId = USER_ID_OPTIONAL_RESOURCES.has(resource);
+  if ((requiresUserId || acceptsOptionalUserId && userId) &&
       (typeof userId !== "string" || !UUID_PATTERN.test(userId))) {
     return sendError(response, 400, "A valid user ID is required.");
   }
-  if (resource.startsWith("user") && !userId) return sendError(response, 400, "A valid user ID is required.");
+  if (requiresUserId && !userId) return sendError(response, 400, "A valid user ID is required.");
   const path = Object.hasOwn(USER_PATH_RESOURCES, resource)
     ? USER_PATH_RESOURCES[resource](userId)
     : RESOURCE_PATHS[resource];

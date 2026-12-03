@@ -90,6 +90,34 @@ test("admin data proxy rejects invalid pagination", async () => {
     query: { resource: "users", page: "0", per_page: "500" },
   }, response);
   assert.equal(response.statusCode, 400);
+  assert.match(response.body.error, /pagination/);
+});
+
+test("admin users list does not require a user ID", async () => {
+  const previousFetch = globalThis.fetch;
+  let upstreamUrl;
+  globalThis.fetch = async (url) => {
+    upstreamUrl = new URL(url);
+    return {
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      text: async () => '{"users":[{"id":"user-1"}],"total":1}',
+    };
+  };
+
+  try {
+    const response = mockResponse();
+    await handler({
+      method: "GET",
+      headers: { authorization: "Bearer session-token" },
+      query: { resource: "users", page: "1", per_page: "20" },
+    }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(upstreamUrl.pathname, "/admin/users");
+    assert.equal(upstreamUrl.searchParams.has("user_id"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test("admin data proxy supports allowlisted per-user routes", async () => {
@@ -123,4 +151,15 @@ test("admin data proxy supports allowlisted per-user routes", async () => {
   } finally {
     globalThis.fetch = previousFetch;
   }
+});
+
+test("admin data proxy requires a user ID only for per-user resources", async () => {
+  const response = mockResponse();
+  await handler({
+    method: "GET",
+    headers: { authorization: "Bearer session-token" },
+    query: { resource: "userSearches" },
+  }, response);
+  assert.equal(response.statusCode, 400);
+  assert.match(response.body.error, /user ID/);
 });
