@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyAdminAccess } from "../js/adminApi.js";
+import { hasSuperAdminRole, verifyAdminAccess } from "../js/adminApi.js";
+
+test("admin role check only accepts app_metadata role super_admin", () => {
+  assert.equal(hasSuperAdminRole({ app_metadata: { role: "super_admin" } }), true);
+  assert.equal(hasSuperAdminRole({ app_metadata: { role: "admin" } }), false);
+  assert.equal(hasSuperAdminRole({ user_metadata: { role: "super_admin" } }), false);
+  assert.equal(hasSuperAdminRole({}), false);
+});
 
 test("admin access check sends the Supabase session as a bearer token", async () => {
   const previousFetch = globalThis.fetch;

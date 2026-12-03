@@ -41,7 +41,7 @@ The publishable key is intentionally sent to the browser. Never use a Supabase `
 
 The `/api/supabase-config` endpoint exposes only these public client values. Supabase database access is not implemented yet; before adding it, enable Row Level Security and define policies for every exposed table.
 
-After a Supabase session is established, the dashboard calls `GET https://frame-api-python.fastapicloud.dev/admin/me` with `Authorization: Bearer <access_token>`. The dashboard is shown only when the endpoint returns a valid profile; denied or failed checks show an access status page. The API is expected to validate admin privileges.
+After a Supabase session is established, the dashboard requires `user.app_metadata.role === "super_admin"` and calls `GET https://frame-api-python.fastapicloud.dev/admin/me` with `Authorization: Bearer <access_token>`. The dashboard is shown only when both checks pass; denied or failed checks show an access status page. The API should continue enforcing admin privileges on every protected endpoint.
 
 ## 4. Protect the AI endpoint
 

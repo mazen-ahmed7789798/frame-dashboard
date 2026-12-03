@@ -5,7 +5,7 @@ import { createNewConversation, closeSidebar, setSidebarOpen, updateSidebar } fr
 import { setLanguage, t } from "./utils/i18n.js";
 import { toast } from "./ui/toast.js";
 import { getSupabase } from "./supabase.js";
-import { verifyAdminAccess } from "./adminApi.js";
+import { hasSuperAdminRole, verifyAdminAccess } from "./adminApi.js";
 
 const shell = document.getElementById("dashboard-shell");
 
@@ -57,6 +57,10 @@ getSupabase()
     if (error) throw error;
     if (!data.session) {
       window.location.replace("./pages/login.html");
+      return;
+    }
+    if (!hasSuperAdminRole(data.session.user)) {
+      window.location.replace("./pages/access-denied.html?reason=denied");
       return;
     }
     return verifyAdminAccess(data.session.access_token);

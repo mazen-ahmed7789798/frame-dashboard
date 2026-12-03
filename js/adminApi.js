@@ -1,5 +1,9 @@
 import { config } from "./config.js";
 
+export function hasSuperAdminRole(user) {
+  return user?.app_metadata?.role === "super_admin";
+}
+
 export async function verifyAdminAccess(accessToken) {
   const response = await fetch(`${config.API_BASE_URL}/admin/me`, {
     headers: {
