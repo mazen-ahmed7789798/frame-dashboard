@@ -15,7 +15,6 @@ export const state = {
   route: "chat",
   conversations: [],
   activeConversationId: null,
-  schema: null,
   pinnedAnswers: Array.isArray(saved.pinnedAnswers) ? saved.pinnedAnswers : [],
   theme: ["light", "system"].includes(saved.theme) ? saved.theme : "dark",
   locale: saved.locale === "ar" ? "ar" : "en",

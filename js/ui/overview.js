@@ -1,24 +1,14 @@
 import { state, persistState } from "../state.js";
 import { el } from "../utils/dom.js";
 import { formatNumber } from "../utils/format.js";
-import { getDemoSchema } from "../agent/demoAgent.js";
+import { fetchAdminData } from "../adminData.js";
 import { createDataTable } from "./table.js";
 import { t } from "../utils/i18n.js";
 import { renderMarkdown } from "./markdown.js";
 
-const demoMetrics = [
-  ["totalUsers", 1284, "profiles"], ["newUsers", 86, "profiles"],
-  ["searches24h", 642, "searches"], ["topSearch", "lofi focus", "searches"],
-  ["activeUsers", 318, "profiles"],
+const apiMetrics = [
+  ["totalUsers", "users"], ["totalSearches", "searches"], ["totalPlaylists", "playlists"],
 ];
-
-function redactMetric(value) {
-  if (typeof value !== "string") return value;
-  const clean = value.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[redacted email]");
-  return /^\d{4}-\d{2}-\d{2}/.test(clean) || /\b\d{1,2}:\d{2}\b/.test(clean)
-    ? clean
-    : clean.replace(/\+?\d[\d\s().-]{7,}\d/g, "[redacted phone]");
-}
 
 export async function showOverview(container) {
   container.replaceChildren();
@@ -29,25 +19,23 @@ export async function showOverview(container) {
   header.append(title);
   page.append(header);
   const grid = el("div", { className: "kpi-grid" });
-  grid.replaceChildren(...Array.from({ length: 5 }, () => el("div", { className: "skeleton" })));
+  grid.replaceChildren(...Array.from({ length: apiMetrics.length }, () => el("div", { className: "skeleton" })));
   page.append(grid);
   const activity = el("section", { className: "overview-section" });
   activity.append(el("div", { className: "section-title", text: t("pinnedInsights") }));
   page.append(activity);
   container.append(page);
   try {
-    const metrics = demoMetrics.map(([label, value, table]) => ({ label: t(label), value, available: true, table }));
+    const metrics = await Promise.all(apiMetrics.map(async ([label, resource]) => {
+      const data = await fetchAdminData(resource, { page: 1, perPage: 1 });
+      return { label: t(label), total: data.total };
+    }));
     const rows = state.pinnedAnswers;
-    if (!state.schema) state.schema = getDemoSchema();
-    const tableNames = new Set((state.schema?.tables || []).map((table) => table.name));
-    metrics.forEach((metric) => {
-      if (metric.table && !tableNames.has(metric.table)) metric.available = false;
-    });
     grid.replaceChildren(...metrics.map((metric) => {
       const card = el("article", { className: "kpi-card" });
       card.append(el("div", { className: "kpi-label", text: metric.label }));
-      card.append(el("div", { className: `kpi-value${metric.available === false ? " unavailable" : ""}`, text: metric.available === false ? "—" : typeof metric.value === "number" ? formatNumber(metric.value) : redactMetric(metric.value) || "—" }));
-      if (metric.available === false) card.append(el("div", { className: "kpi-note", text: "Not available in this schema" }));
+      card.append(el("div", { className: `kpi-value${metric.total === null ? " unavailable" : ""}`, text: metric.total === null ? "—" : formatNumber(metric.total) }));
+      if (metric.total === null) card.append(el("div", { className: "kpi-note", text: t("totalNotProvided") }));
       return card;
     }));
     if (!rows.length) activity.append(el("div", { className: "empty-state", text: t("pinHint") }));

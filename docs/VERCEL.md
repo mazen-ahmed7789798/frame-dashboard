@@ -1,6 +1,6 @@
 # Deploy Frame Admin Preview to Vercel
 
-This version is standalone. Email sign-in uses Supabase email verification codes, but dashboard tables and metrics remain illustrative sample data and are not connected to the original Frame project.
+The dashboard uses Supabase email sign-in and the Frame admin API for its user, search, and created-playlist tables. Chat remains a standalone AI assistant and does not query live project data.
 
 ## 1. Import the project
 
@@ -39,9 +39,11 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 
 The publishable key is intentionally sent to the browser. Never use a Supabase `service_role` or secret key here. Enable Supabase **Authentication → Providers → Email** and set the email template to include the one-time code (`{{ .Token }}`), not only the confirmation link. The login screen asks the user to enter that code. In **Authentication → URL Configuration**, set the deployed site URL and allow the local and production dashboard URLs.
 
-The `/api/supabase-config` endpoint exposes only these public client values. Supabase database access is not implemented yet; before adding it, enable Row Level Security and define policies for every exposed table.
+The `/api/supabase-config` endpoint exposes only these public client values. Dashboard data is fetched from the API endpoints `/admin/users`, `/admin/searches`, and `/admin/playlists/created`; the Vercel functions under `/api/admin/` forward the active Supabase bearer token and keep browser requests same-origin. Access remains enforced by the upstream API for every request.
 
-After a Supabase session is established, the dashboard requires `user.app_metadata.role === "super_admin"` and calls `GET https://frame-api-python.fastapicloud.dev/admin/me` with `Authorization: Bearer <access_token>`. The dashboard is shown only when both checks pass; denied or failed checks show an access status page. The API should continue enforcing admin privileges on every protected endpoint.
+After a Supabase session is established, the dashboard requires `user.app_metadata.role === "super_admin"` and calls the same-origin `GET /api/admin/me` endpoint with `Authorization: Bearer <access_token>`. The Vercel function proxies the request to `https://frame-api-python.fastapicloud.dev/admin/me`, avoiding cross-origin browser restrictions. The dashboard is shown only when both checks pass; denied or failed checks show an access status page.
+
+The overview displays totals only when the API includes pagination totals in its response. The chat assistant does not receive live data; its AI endpoint has no admin API integration.
 
 ## 4. Protect the AI endpoint
 
@@ -53,4 +55,10 @@ Use `vercel dev` to run the API functions locally with `.env` variables availabl
 
 ```powershell
 vercel dev
+```
+
+Run the tests with:
+
+```powershell
+node --test tests\adminApi.test.mjs tests\adminProxy.test.mjs tests\adminDataProxy.test.mjs tests\demoAgent.test.mjs tests\supabaseConfig.test.mjs tests\vercelAgent.test.mjs
 ```

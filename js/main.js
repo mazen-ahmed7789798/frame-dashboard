@@ -13,7 +13,7 @@ async function enterDashboard() {
   shell.hidden = false;
   document.documentElement.dataset.theme = state.theme;
   setLanguage(state.locale);
-  document.getElementById("mode-badge").textContent = t("sampleDataBadge");
+  document.getElementById("mode-badge").textContent = t("apiDataBadge");
   document.getElementById("mode-badge").hidden = false;
   updateSidebar();
   await renderRoute(routeCallbacks);
@@ -21,7 +21,7 @@ async function enterDashboard() {
 
 function handleLanguageChange() {
   setLanguage(state.locale);
-  document.getElementById("mode-badge").textContent = t("sampleDataBadge");
+  document.getElementById("mode-badge").textContent = t("apiDataBadge");
   updateSidebar();
   renderRoute(routeCallbacks);
 }

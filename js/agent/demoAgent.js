@@ -1,11 +1,3 @@
-const schema = {
-  tables: [
-    { schema: "public", name: "profiles", columns: [{ name: "id", type: "uuid" }, { name: "display_name", type: "text" }, { name: "created_at", type: "timestamptz" }] },
-    { schema: "public", name: "searches", columns: [{ name: "id", type: "uuid" }, { name: "user_id", type: "uuid" }, { name: "query", type: "text" }, { name: "results_count", type: "integer" }, { name: "created_at", type: "timestamptz" }] },
-    { schema: "public", name: "playlists", columns: [{ name: "id", type: "uuid" }, { name: "user_id", type: "uuid" }, { name: "name", type: "text" }, { name: "created_at", type: "timestamptz" }] },
-  ],
-};
-
 const terms = [
   ["lofi focus", 184], ["ambient study", 153], ["rain sounds", 127],
   ["deep work mix", 96], ["jazz piano", 81], ["white noise", 62],
@@ -29,16 +21,6 @@ const playlists = [
   { name: "Late night piano", owner: "Mariam Adel", created_at: "2026-11-25", item_count: 8 },
   { name: "Deep work", owner: "Omar Khaled", created_at: "2026-11-23", item_count: 17 },
 ];
-
-export function getDemoSchema() {
-  return structuredClone(schema);
-}
-
-export function getDemoTable(name) {
-  const tableName = String(name).split(".").pop();
-  const records = tableName === "profiles" ? users : tableName === "searches" ? noResults : tableName === "playlists" ? playlists : [];
-  return structuredClone(records);
-}
 
 function result(rows, chart = null) {
   return { rows, chart };
