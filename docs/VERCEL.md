@@ -39,11 +39,11 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 
 The publishable key is intentionally sent to the browser. Never use a Supabase `service_role` or secret key here. Enable Supabase **Authentication → Providers → Email** and set the email template to include the one-time code (`{{ .Token }}`), not only the confirmation link. The login screen asks the user to enter that code. In **Authentication → URL Configuration**, set the deployed site URL and allow the local and production dashboard URLs.
 
-The `/api/supabase-config` endpoint exposes only these public client values. Dashboard data is fetched from the API endpoints `/admin/users`, `/admin/searches`, and `/admin/playlists/created`; the Vercel functions under `/api/admin/` forward the active Supabase bearer token and keep browser requests same-origin. Access remains enforced by the upstream API for every request.
+The `/api/supabase-config` endpoint exposes only these public client values. Dashboard data is fetched from the API endpoints `/admin/users`, `/admin/searches`, `/admin/searches/linked`, `/admin/playlists/created`, `/admin/playlists/saved`, and `/admin/progress`; per-user pages also use `/admin/users/{user_id}` and that user's searches, playlists, and progress. The Vercel functions under `/api/admin/` forward the active Supabase bearer token and keep browser requests same-origin. Access remains enforced by the upstream API for every request.
 
 After a Supabase session is established, the dashboard requires `user.app_metadata.role === "super_admin"` and calls the same-origin `GET /api/admin/me` endpoint with `Authorization: Bearer <access_token>`. The Vercel function proxies the request to `https://frame-api-python.fastapicloud.dev/admin/me`, avoiding cross-origin browser restrictions. The dashboard is shown only when both checks pass; denied or failed checks show an access status page.
 
-The overview displays totals only when the API includes pagination totals in its response. The chat assistant does not receive live data; its AI endpoint has no admin API integration.
+The overview displays totals only when the API includes pagination totals in its response. Charts aggregate the first API page (up to 100 records) and are labeled as page-based, not as full-history analytics. Select **Details** on a user row to inspect that user's profile, searches, playlists, and progress. The chat assistant does not receive live data; its AI endpoint has no admin API integration.
 
 ## 4. Protect the AI endpoint
 
@@ -60,5 +60,5 @@ vercel dev
 Run the tests with:
 
 ```powershell
-node --test tests\adminApi.test.mjs tests\adminProxy.test.mjs tests\adminDataProxy.test.mjs tests\demoAgent.test.mjs tests\supabaseConfig.test.mjs tests\vercelAgent.test.mjs
+node --test tests\adminApi.test.mjs tests\adminProxy.test.mjs tests\adminDataProxy.test.mjs tests\analytics.test.mjs tests\demoAgent.test.mjs tests\supabaseConfig.test.mjs tests\vercelAgent.test.mjs
 ```

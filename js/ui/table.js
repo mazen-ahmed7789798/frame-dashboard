@@ -26,6 +26,7 @@ export function createDataTable(rows, options = {}) {
     th.append(button);
     headRow.append(th);
   });
+  if (options.rowAction) headRow.append(el("th", { text: options.rowAction.label }));
   head.append(headRow);
   const body = el("tbody");
   const drawBody = () => {
@@ -36,6 +37,17 @@ export function createDataTable(rows, options = {}) {
       for (const column of columns) {
         const value = safeCell(row[column]);
         tr.append(el("td", { text: value.length > 500 ? `${value.slice(0, 497)}…` : value }));
+      }
+      if (options.rowAction) {
+        const action = options.rowAction;
+        const button = el("button", {
+          className: "button button-secondary table-row-action",
+          type: "button",
+          text: action.label,
+          disabled: action.isDisabled?.(row),
+        });
+        button.addEventListener("click", () => action.onClick(row));
+        tr.append(el("td", {}, button));
       }
       return tr;
     }));

@@ -3,12 +3,19 @@ import { el } from "../utils/dom.js";
 import { formatNumber } from "../utils/format.js";
 import { fetchAdminData } from "../adminData.js";
 import { createDataTable } from "./table.js";
+import { createChartCard } from "./charts.js";
+import { aggregateByMonth, aggregateTopProgressVideos, aggregateTopSearches, aggregateTopUsers } from "../utils/analytics.js";
 import { t } from "../utils/i18n.js";
 import { renderMarkdown } from "./markdown.js";
 
-const apiMetrics = [
-  ["totalUsers", "users"], ["totalSearches", "searches"], ["totalPlaylists", "playlists"],
+const apiResources = [
+  ["users", "totalUsers"],
+  ["searches", "totalSearches"],
+  ["playlists", "totalPlaylists"],
+  ["savedPlaylists", "totalSavedPlaylists"],
+  ["progress", "totalProgress"],
 ];
+const apiChartResources = [...apiResources.map(([resource]) => resource), "linkedSearches"];
 
 export async function showOverview(container) {
   container.replaceChildren();
@@ -19,31 +26,87 @@ export async function showOverview(container) {
   header.append(title);
   page.append(header);
   const grid = el("div", { className: "kpi-grid" });
-  grid.replaceChildren(...Array.from({ length: apiMetrics.length }, () => el("div", { className: "skeleton" })));
+  grid.replaceChildren(...Array.from({ length: apiResources.length }, () => el("div", { className: "skeleton" })));
   page.append(grid);
+  const analytics = el("div", { className: "analytics-grid overview-section" });
+  page.append(analytics);
   const activity = el("section", { className: "overview-section" });
   activity.append(el("div", { className: "section-title", text: t("pinnedInsights") }));
   page.append(activity);
   container.append(page);
   try {
-    const metrics = await Promise.all(apiMetrics.map(async ([label, resource]) => {
+    const results = await Promise.all(apiChartResources.map(async (resource) => {
       try {
-        const data = await fetchAdminData(resource, { page: 1, perPage: 1 });
-        return { label: t(label), total: data.total };
+        return await fetchAdminData(resource, { page: 1, perPage: 100 });
       } catch (error) {
-        return { label: t(label), error: error.message };
+        return { error: error.message };
       }
     }));
+    const data = Object.fromEntries(apiChartResources.map((resource, index) => [resource, results[index]]));
     const rows = state.pinnedAnswers;
-    grid.replaceChildren(...metrics.map((metric) => {
+    grid.replaceChildren(...apiResources.map(([resource, label]) => {
+      const metric = data[resource];
       const card = el("article", { className: "kpi-card" });
-      card.append(el("div", { className: "kpi-label", text: metric.label }));
-      const unavailable = metric.error || metric.total === null;
-      card.append(el("div", { className: `kpi-value${unavailable ? " unavailable" : ""}`, text: unavailable ? "—" : formatNumber(metric.total) }));
+      card.append(el("div", { className: "kpi-label", text: t(label) }));
+      const total = metric.error ? null : metric.total;
+      const unavailable = Boolean(metric.error) || total === null;
+      card.append(el("div", { className: `kpi-value${unavailable ? " unavailable" : ""}`, text: unavailable ? "—" : formatNumber(total) }));
       if (metric.error) card.append(el("div", { className: "kpi-note", text: metric.error }));
-      else if (metric.total === null) card.append(el("div", { className: "kpi-note", text: t("totalNotProvided") }));
+      else if (total === null) card.append(el("div", { className: "kpi-note", text: t("totalNotProvided") }));
       return card;
     }));
+    const searches = data.searches.error ? [] : data.searches.rows;
+    const users = data.users.error ? [] : data.users.rows;
+    const linkedSearches = data.linkedSearches.error ? searches : data.linkedSearches.rows;
+    const playlists = data.playlists.error ? [] : data.playlists.rows;
+    const progress = data.progress.error ? [] : data.progress.rows;
+    analytics.replaceChildren(
+      createChartCard({
+        title: t("popularSearchTerms"),
+        note: t("apiPageChartNote"),
+        items: aggregateTopSearches(searches),
+        valueLabel: t("searches"),
+        error: data.searches.error,
+      }),
+      createChartCard({
+        title: t("searchActivity"),
+        note: t("apiPageChartNote"),
+        items: aggregateByMonth(searches, ["created_at", "searched_at", "createdAt", "timestamp"]),
+        type: "line",
+        valueLabel: t("searches"),
+        error: data.searches.error,
+      }),
+      createChartCard({
+        title: t("userSearchActivity"),
+        note: t("apiPageChartNote"),
+        items: aggregateTopUsers(linkedSearches, users),
+        valueLabel: t("searches"),
+        error: (data.linkedSearches.error && data.searches.error) || data.users.error,
+      }),
+      createChartCard({
+        title: t("userSignups"),
+        note: t("apiPageChartNote"),
+        items: aggregateByMonth(users, ["created_at", "createdAt", "joined_at"]),
+        type: "line",
+        valueLabel: t("users"),
+        error: data.users.error,
+      }),
+      createChartCard({
+        title: t("playlistActivity"),
+        note: t("apiPageChartNote"),
+        items: aggregateByMonth(playlists, ["created_at", "createdAt"]),
+        type: "bar",
+        valueLabel: t("playlists"),
+        error: data.playlists.error,
+      }),
+      createChartCard({
+        title: t("videoProgressActivity"),
+        note: t("apiPageChartNote"),
+        items: aggregateTopProgressVideos(progress),
+        valueLabel: t("progressRecords"),
+        error: data.progress.error,
+      }),
+    );
     if (!rows.length) activity.append(el("div", { className: "empty-state", text: t("pinHint") }));
     else rows.slice(0, 5).forEach((item) => {
       const card = el("article", { className: "pinned-card" });

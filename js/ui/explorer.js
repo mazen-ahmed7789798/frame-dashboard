@@ -40,7 +40,15 @@ export async function showExplorer(container, route) {
 
       const rows = [...data.rows];
       if (sort) rows.sort((a, b) => String(a[sort] ?? "").localeCompare(String(b[sort] ?? ""), undefined, { numeric: true }) * (direction === "asc" ? 1 : -1));
-      result.replaceChildren(createDataTable(rows));
+      const rowAction = route === "users" ? {
+        label: t("viewDetails"),
+        isDisabled: (row) => !row.id && !row.user_id,
+        onClick: (row) => {
+          const userId = row.id || row.user_id;
+          if (userId) window.location.hash = `users/${encodeURIComponent(userId)}`;
+        },
+      } : undefined;
+      result.replaceChildren(createDataTable(rows, { rowAction }));
       if (sort && rows.length) {
         const headers = result.querySelectorAll("th button");
         headers.forEach((button) => {

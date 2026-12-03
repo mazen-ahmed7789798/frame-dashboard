@@ -91,3 +91,36 @@ test("admin data proxy rejects invalid pagination", async () => {
   }, response);
   assert.equal(response.statusCode, 400);
 });
+
+test("admin data proxy supports allowlisted per-user routes", async () => {
+  const previousFetch = globalThis.fetch;
+  let upstreamUrl;
+  globalThis.fetch = async (url) => {
+    upstreamUrl = new URL(url);
+    return {
+      status: 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      text: async () => '{"searches":[]}',
+    };
+  };
+
+  try {
+    const response = mockResponse();
+    await handler({
+      method: "GET",
+      headers: { authorization: "Bearer session-token" },
+      query: {
+        resource: "userSearches",
+        user_id: "44b3b03b-2e5e-47f4-9cb8-4a2d4d211a6e",
+        page: "2",
+        per_page: "50",
+      },
+    }, response);
+    assert.equal(upstreamUrl.pathname, "/admin/users/44b3b03b-2e5e-47f4-9cb8-4a2d4d211a6e/searches");
+    assert.equal(upstreamUrl.searchParams.get("page"), "2");
+    assert.equal(upstreamUrl.searchParams.get("per_page"), "50");
+    assert.equal(response.statusCode, 200);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

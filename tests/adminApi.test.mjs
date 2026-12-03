@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getAdminData, hasSuperAdminRole, normalizeAdminCollection, verifyAdminAccess } from "../js/adminApi.js";
+import { getAdminData, getAdminUser, hasSuperAdminRole, normalizeAdminCollection, verifyAdminAccess } from "../js/adminApi.js";
 
 test("admin role check only accepts app_metadata role super_admin", () => {
   assert.equal(hasSuperAdminRole({ app_metadata: { role: "super_admin" } }), true);
@@ -51,6 +51,10 @@ test("admin collections normalize paginated API responses", () => {
     normalizeAdminCollection({ searches: [] }, "searches", 1, 20),
     { rows: [], total: null, hasNext: false },
   );
+  assert.deepEqual(
+    normalizeAdminCollection({ users: [{ id: "user-1" }], total_users: 43 }, "users", 1, 1),
+    { rows: [{ id: "user-1" }], total: 43, hasNext: true },
+  );
   assert.throws(
     () => normalizeAdminCollection({ unexpected: true }, "users", 1, 20),
     /unexpected data format/,
@@ -99,6 +103,41 @@ test("admin data errors include the upstream HTTP status and detail", async () =
       getAdminData("session-token", "users"),
       /Admin API request failed \(500\): Failed to load users/,
     );
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("per-user admin requests include the user ID and normalize profile responses", async () => {
+  const previousFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url: String(url), options });
+    if (requests.length === 1) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ searches: [{ query: "ambient" }], total: 1 }),
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ user: { id: "user-1", display_name: "Mina" } }),
+    };
+  };
+  try {
+    const userId = "44b3b03b-2e5e-47f4-9cb8-4a2d4d211a6e";
+    const searches = await getAdminData("session-token", "userSearches", { userId, perPage: 100 });
+    const profile = await getAdminUser("session-token", userId);
+    const listUrl = new URL(requests[0].url, "https://dashboard.example");
+    const profileUrl = new URL(requests[1].url, "https://dashboard.example");
+    assert.equal(listUrl.searchParams.get("user_id"), userId);
+    assert.equal(listUrl.searchParams.get("per_page"), "100");
+    assert.equal(profileUrl.searchParams.get("resource"), "userProfile");
+    assert.equal(profileUrl.searchParams.get("user_id"), userId);
+    assert.deepEqual(searches.rows, [{ query: "ambient" }]);
+    assert.deepEqual(profile, { id: "user-1", display_name: "Mina" });
   } finally {
     globalThis.fetch = previousFetch;
   }
